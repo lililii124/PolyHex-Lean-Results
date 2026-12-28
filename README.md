@@ -1,26 +1,28 @@
 # PolyHex Lean Results
 
-佚名 · 三维嵌入模型 · Lean 4.14.0 · [PolyHex v1.2.0](https://github.com/lililii124/PolyHex-/tree/8fe17ddfab4b0023354323992360499fb28b931d)
+Lean 4 proofs for boundary-preserving hexahedral meshing, with explicit size bounds, mesh quality certificates, and independent kernel replay.
 
-本仓库收录保留给定四边形边界的六面体网格证明。先看[分项命题及前提](RESULTS.md)，再从[检查客户端](CheckOpenProblems.lean)定位完整类型和[公理清单](audit/entries.tsv)。条件定理只证明相应的蕴含。
+The results concern three-dimensional solids embedded in real space. Each mesh must preserve every quadrilateral on the prescribed boundary, including coplanar seams. The [theorem index](RESULTS.md) links to the proof sources. The [Lean client](CheckOpenProblems.lean) records precise hypotheses and conclusions.
 
-## 第一批核验结果
+## Results by problem
 
-| 题目 | 这批证明的范围 |
-|---|---|
-| P02 双立方体 | 合法双立方体可填，包含扭腰实例。凸情形六面体个数至多 7,711,360。 |
-| P03 立方体细分 | 对偶数面且至多 40 面的合法细分，统一上界为 30,845,440。 |
-| P04 等价性 | 在同一给定实体及同一边界上，所定义的拓扑填充和几何填充相互推出。 |
-| P05 凹棱与规模 | 严格核点特例及一般问题到四面体数量界的归约。 |
-| P06 球面 | 球面循环分解、给定合法实体时的偶面填充、径向 PL 特例。 |
-| P07 质量 | 有限有理证书及反例。即使只考虑可填的六面凸输入，也没有全类统一的正缩放雅可比下界。 |
-| P08 凸提升 | 固定网格上的提升约束，从满足条件的提升构造四维多胞体。 |
-| P09 存在性判定 | 给定相容四面体表时的有限域判定、证书与成本。 |
+| Problem | What the proofs establish |
+| --- | --- |
+| [Warped bicuboids](Proofs/Bicuboid.lean) | Every valid bicuboid admits a filling, even with a nonplanar waist. The convex case needs at most 7,711,360 hexahedra. A [rational example](Proofs/WarpedExample.lean) witnesses the warped case. |
+| [Subdivided cubes](Proofs/SphereCubification.lean) | A valid cube subdivision with an even number of faces and at most 40 faces admits a filling with at most 30,845,440 cells. This bound is uniform over vertex positions. |
+| [Topological and geometric meshing](Proofs/GeometricToTopological.lean) | The two existence criteria agree on the same solid with exactly the same prescribed boundary. |
+| [Reflex edges and mesh size](Proofs/ReflexHex.lean) | A strict kernel point gives a size bound. The general estimate in terms of faces and squared reflex-edge count is conditional on a compatible tetrahedralization bound. |
+| [Quadrangulated spheres](Proofs/PLBall.lean) | An even quadrangulation on a given admissible solid with spherical boundary admits a filling. The radial piecewise-linear case also supplies the solid. |
+| [Scaled Jacobian](Proofs/QualityObstruction.lean) | Even fillable convex six-face inputs admit no common positive quality bound. [Finite rational certificates](Proofs/JacobianBound.lean) verify bounds on individual meshes. |
+| [Convex lifts](Proofs/AlmostCubical.lean) | A suitable regular lift on a fixed mesh yields a four-dimensional polytope. The existence of such a lift for every admissible input remains open here. |
+| [Deciding existence](Proofs/DecideHex.lean) | Given a compatible tetrahedralization, the linear system over the two-element field decides feasibility. The cost analysis in this snapshot assumes the auxiliary data. |
 
-## 证据
+## Verification
 
-独立源目录从空的项目对象目录构建，基础阶段中断后按已核对的进度续建。独立内核重放通过 570 个项目模块，其中 519 个来自固定的上游版本，本仓库新增 51 个模块，含检查客户端。扩展中计入 643 条定理声明，客户端核对了 103 个命名入口。计数包含辅助定理。
+The source build used Lean 4.14.0 and [PolyHex v1.2.0](https://github.com/lililii124/PolyHex-/tree/8fe17ddfab4b0023354323992360499fb28b931d). It started with an empty project object directory and resumed from verified objects after an interruption. A separate [kernel replay](OpenReplay.lean) passed for 519 upstream modules and 51 additions including the client. The extension has 643 theorem declarations, including auxiliary results. The client checks 103 named entries.
 
-- [Spec](Spec) 与 [Proofs](Proofs) 分别存放定义与证明。模块名采用文件名，编译按[依赖顺序](audit/modules.txt)放入同一个源目录。
-- [OpenReplay.lean](OpenReplay.lean) 从只加载外部库的环境重放项目声明。[汇总](audit/results.json)与[轨迹](audit/trace.log)记录结果。传递依赖所用公理为 `Classical.choice`、`Quot.sound` 和 `propext`。
-- [源码 SHA-256](audit/sources.json)覆盖上游和本仓库的所有项目模块。[对象 SHA-256](audit/objects.json)记录该次运行，编译平台和路径差异可能改变对象字节。
+[Definitions](Spec) and [proofs](Proofs) share a flat Lean module namespace. The [module order](audit/modules.txt), [source hashes](audit/sources.json), [object hashes](audit/objects.json), [replay trace](audit/trace.log), [summary](audit/results.json), and [axiom report](audit/entries.tsv) document the run. Its transitive axiom set was `Classical.choice`, `Quot.sound`, and `propext`.
+
+## Related work
+
+The [simply connected case](https://github.com/lililii124/PolyHex-/tree/c07c27daaeaea42295f0750513aee43f4dd8599e/supplements/topp27) is maintained in PolyHex. For a simply connected solid satisfying the domain and surface hypotheses, a mesh exists exactly when the number of prescribed boundary quadrilaterals is even.
