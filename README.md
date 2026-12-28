@@ -19,6 +19,8 @@ The results concern three-dimensional solids embedded in real space. Each mesh m
 
 ## Verification
 
+Follow the [reproduction instructions](REPLAY.md) to check the source inventory or rebuild the proofs and replay the kernel.
+
 The source build used Lean 4.14.0 and [PolyHex v1.2.0](https://github.com/lililii124/PolyHex-/tree/8fe17ddfab4b0023354323992360499fb28b931d). It started with an empty project object directory and resumed from verified objects after an interruption. A separate [kernel replay](OpenReplay.lean) passed for 519 upstream modules and 51 additions including the client. The extension has 643 theorem declarations, including auxiliary results. The client checks 103 named entries.
 
 [Definitions](Spec) and [proofs](Proofs) share a flat Lean module namespace. The [module order](audit/modules.txt), [source hashes](audit/sources.json), [object hashes](audit/objects.json), [replay trace](audit/trace.log), [summary](audit/results.json), and [axiom report](audit/entries.tsv) document the run. Its transitive axiom set was `Classical.choice`, `Quot.sound`, and `propext`.
