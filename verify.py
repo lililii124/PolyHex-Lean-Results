@@ -13,7 +13,36 @@ import sys
 ROOT = Path(__file__).resolve().parent
 RECORD = ROOT / "audit"
 BASE_MANIFEST = "2d3f8ed7ed4683532b4c2cbabb748a94cb0e9555785a400de83443475f3a2924"
+TOPP = {
+    "CheckScope": "lean/CheckScope.lean",
+    "FaceDuality": "lean/FaceDuality.lean",
+    "ToppOwners": "core/formal/ToppOwners.lean",
+    "ToppFlat": "core/formal/ToppFlat.lean",
+    "ToppTarget": "core/formal/ToppTarget.lean",
+    "EvenBoundary": "lean/EvenBoundary.lean",
+    "PanelAlgebra": "lean/PanelAlgebra.lean",
+    "ToppPath": "core/formal/ToppPath.lean",
+    "ToppRim": "core/formal/ToppRim.lean",
+    "ToppPrimal": "core/formal/ToppPrimal.lean",
+    "ToppPoint": "core/formal/ToppPoint.lean",
+    "ToppTrace": "core/formal/ToppTrace.lean",
+    "TetPotential": "lean/TetPotential.lean",
+    "ToppHalf": "core/formal/ToppHalf.lean",
+    "IncidentCells": "lean/IncidentCells.lean",
+    "ToppChart": "core/formal/ToppChart.lean",
+    "ToppDual": "core/formal/ToppDual.lean",
+    "InsideFaces": "lean/InsideFaces.lean",
+    "FaceSums": "lean/FaceSums.lean",
+    "PanelCycle": "lean/PanelCycle.lean",
+    "CloseTrace": "lean/CloseTrace.lean",
+    "TOPP27": "lean/TOPP27.lean",
+    "TOPP27Geometry": "lean/TOPP27Geometry.lean"
+}
 EXTERNAL = {
+    "HallFinite": ("Combinatorics/Hall/Finite.lean",
+                   "2a52f3ea6e52d30a491348ab124612d480b8b83c24f2c11f15ffe82848a00696"),
+    "RadonFinite": ("Analysis/Convex/Radon.lean",
+                    "95ede36a433ea842cdf5f7eec99c2995517b53f55d3c4d027f39f70617751795"),
     "GaugeRescale": ("Analysis/Convex/GaugeRescale.lean",
                      "a29ba83a44df7b727bfbc0823ea702625fbf052f6302c95eb1c93c7523d6d640"),
 }
@@ -42,7 +71,7 @@ def check_trace(path, order):
     require(names == order, f"Incomplete replay trace in {path}")
 
 
-def check_sources(base, math):
+def check_sources(base, math, topp):
     manifest = base / "SHA256SUMS"
     require(digest(manifest) == BASE_MANIFEST, "Wrong upstream source manifest")
     for line in manifest.read_text("utf8").splitlines():
@@ -57,6 +86,7 @@ def check_sources(base, math):
     check_trace(RECORD / "trace.log", order)
     require(digest(ROOT / "OpenReplay.lean") == stats["runner_sha256"], "Replay program")
     sources = {n: base / "formal" / (n + ".lean") for n in order[:519]}
+    sources.update({n: topp / path for n, path in TOPP.items()})
     for f in [*(ROOT / "Proofs").glob("*.lean"), *(ROOT / "Spec").glob("*.lean"),
               ROOT / "CheckOpenProblems.lean"]:
         require(f.stem not in sources, f"Duplicate module {f}")
@@ -82,7 +112,8 @@ def check_sources(base, math):
     require(len(entries) == len(checks) == len(set(checks)) == stats["checked_entries"],
             "Named check count")
     for name, row in zip(checks, entries):
-        require(row["declaration"].endswith("." + name) and row["module"] in seen, name)
+        target = name if name.startswith("PolyHex.") else "PolyHex.Prescribed.Unnumbered." + name
+        require(row["declaration"] == target and row["module"] in seen, name)
         require(set(filter(None, row["axioms"].split(", "))) <= ALLOWED, name)
     print(f"Verified {len(order)} module sources and {len(entries)} named check records.")
     return order, sources, extra, entries, stats
@@ -114,13 +145,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", type=Path, required=True)
     parser.add_argument("--mathlib", type=Path, required=True)
+    parser.add_argument("--topp", type=Path, required=True, help="Upstream TOPP supplement directory")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--lean", default="lean")
     parser.add_argument("--check-only", action="store_true",
                         help="Check source hashes, module order and saved records without running Lean")
     args = parser.parse_args()
     base, math = args.base.resolve(), args.mathlib.resolve()
-    order, sources, extra, entries, stats = check_sources(base, math)
+    order, sources, extra, entries, stats = check_sources(base, math, args.topp.resolve())
     sys.path.insert(0, str(base / "formal"))
     import audit
     libs = audit.mathlib_paths(math)
